@@ -7,7 +7,7 @@ A local Python controller for a simulated 20-room hotel. The aim is to protect s
 Use Python 3.12 from this directory. Install with `python3 -m pip install -r requirements.txt`. Supply the key in the HOTEL_KEY environment variable or a private, single-line file at `.local/key`. Never commit credentials, guest records or checkpoints.
 
 1. Run `python3 -m unittest` offline.
-2. Run `python3 -u hotel.py` and start the corresponding day on the interview page. The program waits on /status when no day is active. Use one process only.
+2. Run `python3 -u hotel.py --wait` and start the corresponding day on the interview page. The program waits on /status when no day is active. Use one process only.
 3. Watch for NOTICE in the terminal. The operator interprets the deadline and sets the appropriate restrictions. See below.
 4. The loop exits when the API reports the day is finished. If interrupted during the same day, run `python3 -u hotel.py --resume` to load the most recent checkpoint. Always start a new day without --resume.
 
@@ -30,7 +30,7 @@ The controller reloads policy.py between event batches. For a room closure, writ
 }
 ```
 
-Blocked rooms cannot receive guests. Evacuation triggers a move only while a room remains occupied. For a no-entry order, include a no_clean array of affected room numbers. Verify the live room snapshot in `.local/state.json` and clear the rule when the restriction expires.
+Blocked rooms cannot receive guests. Evacuation triggers a move only while a room remains occupied. For a no-entry order, include a no_clean array of affected room numbers. If the incident needs a maintenance visit to a blocked room without an active booking, set repair_room to its room number. The controller attempts that dispatch once. Check for acceptance and a repair.finished event, as an ambiguous failure may need operator follow-up. Verify the live room snapshot in `.local/state.json` and clear the rule when the restriction expires.
 
 ## Limits
 

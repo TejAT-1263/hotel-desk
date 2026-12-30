@@ -9,10 +9,12 @@ SIZE = {"single": 1, "double": 2, "family": 3}
 
 def cost(booking, room):
     note = (booking.get("comment") or "").lower()
+    if re.search(r"don.t mind where|no floor preference|any floor is fine", note):
+        note = ""
     floor = int(room["floor"])
     required = SIZE[booking["room_type"]]
     access = booking.get("step_free") or re.search(
-        r"ground|first floor|floor 1|stairs|wheelchair|step.free|low floor|mobility|walking|knee|crutch|no steps",
+        r"ground|first floor|floor 1|stairs|wheelchair|step.free|low floor|mobility|walking|knee|crutch|no steps|single step",
         note,
     )
     if access and floor != 1 or SIZE[room["type"]] < required:
@@ -20,7 +22,7 @@ def cost(booking, room):
 
     preferred = required
     if re.search(
-        r"bigger|larger bed|larger room|separate beds|double|two beds|joining me|two of us",
+        r"bigger|larger bed|larger room|separate beds|double|two beds|joining me|two of us|partner.*(?:too|coming|joining)|booked for one but",
         note,
     ):
         preferred = max(required, 2)
@@ -30,9 +32,9 @@ def cost(booking, room):
     ):
         preferred = 3
     floors = {1, 2, 3, 4}
-    if re.search(r"heights|nothing above|no higher|at most|lower floor", note):
+    if re.search(r"heights|nothing above|no higher|at most|lower floor|two lowest|looks down", note):
         floors = {1, 2}
-    elif re.search(r"floor 3 or|third floor or|high|upper|quiet|street noise", note):
+    elif re.search(r"floor 3 or|third floor or|high|upper|quiet|street noise|top half", note):
         floors = {3, 4}
     elif re.search(r"top|fourth|floor 4", note):
         floors = {4}

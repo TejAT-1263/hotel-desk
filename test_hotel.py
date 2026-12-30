@@ -152,6 +152,44 @@ class HotelTest(unittest.TestCase):
     def test_spanish_repair(self):
         self.assertEqual(reply("La ducha no funciona")["topics"], ["room_problem"])
 
+    def test_context(self):
+        for text, topic in [
+            ("We are stuck behind heavy traffic and delayed.", "late_arrival"),
+            ("The heating is fine. Please keep it down.", "noise"),
+            (
+                "I received a refund from my previous hotel. Can I stay longer?",
+                "question",
+            ),
+            ("The system is blowing warm air.", "room_problem"),
+            ("Darwaza lock nahi hota.", "room_problem"),
+        ]:
+            with self.subTest(text=text):
+                result = reply(text)
+                self.assertEqual(result["topics"], [topic])
+                self.assertFalse(result["escalate"])
+
+    def test_partner_and_floor_needs(self):
+        guests = {
+            "A": booking(note="My partner is coming too"),
+            "B": booking(note="Please put me in the top half"),
+        }
+        self.assertEqual(
+            plan(guests, guests, [room(202), room(204), room(402)]),
+            {"A": 204, "B": 402},
+        )
+
+    def test_vacant_incident(self):
+        from unittest.mock import patch
+
+        d = self.desk
+        d.rooms = [room(102), room(302)]
+        rules = {"repair_room": 302, "evacuate": [102, 302]}
+        with patch("policy.restrictions", return_value=(rules, {102, 302})):
+            manage(d)
+            d.busy = None
+            manage(d)
+        d.post.assert_called_once_with("repair", room=302)
+
     def test_topics(self):
         result = reply("The shower is broken and I want my money back.")
         self.assertEqual(set(result["topics"]), {"room_problem", "refund"})
